@@ -1,0 +1,10 @@
+# Force LF on shell scripts so a Windows checkout does not turn them into CRLF.
+# CRLF in a .sh run on Linux shows up as `exec format error` / `bash\r: No such file or directory`
+# — an opaque failure that has killed more than one delivered Docker image on first boot.
+# (The current Dockerfile/compose inline their commands as `sh -c` to dodge this entirely, but any
+# future .sh — entrypoint, prefetch wrapper, etc. — must stay LF. This line is the safety net.)
+*.sh text eol=lf
+
+# The launcher scripts are meant to keep their platform-native endings (run_*.bat = CRLF on Win,
+# run_*.sh = LF), so they are NOT covered by the rule above (it targets only *.sh). Git's default
+# autocrlf handling on Windows will normalize .bat correctly for the Windows side.

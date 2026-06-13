@@ -1,0 +1,90 @@
+# Multilingual property-email customer-service Agent — dependencies
+# Python 3.12 (developed on 3.12.3; client verified on 3.12.10).
+#
+# REPRODUCIBILITY: this file pins RANGES that are known-good. For a byte-exact, machine-locked
+# environment, use **requirements-lock.txt** (a full `pip freeze` of the verified environment,
+# 326 packages pinned with ==). The lock file is the source of truth for "it worked on my
+# machine"; this file is the curated, human-readable subset with rationale.
+#   pip install -r requirements-lock.txt     # exact reproducible install
+#   pip install -r requirements.txt          # curated ranges (latest within range)
+
+# ---- LLM ----
+# openai upper bound: langchain-openai 1.3.x (Adaptive Agentic RAG graders) hard-requires
+# openai>=2.26.0,<3.0.0. Verified working: openai 2.31.0.
+openai>=2.26.0,<3.0.0          # chat.completions + response_format json_schema
+
+# ---- Workflow + HITL ----
+# langgraph 1.x line is REQUIRED: the v2 graph (src/v2/graph.py) and the Adaptive Agentic RAG graph
+# (src/v2/agentic/adaptive.py) use the 1.x Command/interrupt/StateGraph API. An earlier <0.3.0 pin was
+# stale and would have pulled 0.2.x on a fresh install, breaking v2. Verified: langgraph 1.2.6.
+langgraph>=1.2.0,<2.0.0          # StateGraph + interrupt() + Command(resume=) + ToolNode
+langgraph-checkpoint-sqlite>=3.0.0,<4.0.0   # SqliteSaver (HITL state persistence; checkpoints.sqlite)
+
+# ---- Adaptive Agentic RAG (v2; AGENTIC_RAG=adaptive; overrides EVOLUTION_v2.md §A6) ----
+# Full Adaptive RAG via the LangGraph official adaptive-RAG reference topology. Verified working set:
+# langchain 1.3.11 / langchain-core 1.4.8 / langchain-openai 1.3.3 / langchain-community 0.4.2 /
+# langchain-classic 1.0.8 / tavily-python 0.7.26 / pydantic 2.12.5. No API key required to run
+# (graders fall back to deterministic stubs when no key is set); these are only needed for the
+# real-LLM demo path.
+langchain>=1.3.0,<2.0.0          # 1.x line (NOT 0.3; 0.3 pulls langchain-core 0.3 and breaks langgraph 1.x)
+langchain-core>=1.4.0,<2.0.0     # BaseRetriever / create_retriever_tool / Document primitives
+langchain-openai>=1.3.0,<2.0.0   # ChatOpenAI.with_structured_output (graders)
+langchain-community>=0.4.0,<1.0.0  # TavilySearchResults (optional web-search branch)
+langchain-classic>=1.0.0,<2.0.0  # compatibility shim some langchain 1.x import paths route through
+tavily-python>=0.7.0             # optional: web_search branch (only active with TAVILY_API_KEY)
+pydantic>=2.10.0,<3.0.0          # v2 line (BaseRetriever / grader schemas are pydantic v2 models); verified 2.12.5
+
+# ---- RAG (vector + BM25 hybrid, fusion, multilingual rerank) ----
+chromadb>=1.5.0,<2.0.0          # PersistentClient vector store; also provides the default ONNX embedding
+                                # (all-MiniLM-L6-v2, English-leaning) used as the vector leg when RAG_EMBEDDING=v1.
+                                # CRITICAL: must be the 1.x line. Verified 1.5.7. The earlier <0.6.0 upper bound
+                                # was STALE — it would have blocked the actually-installed 1.5.7 and resolved a
+                                # 0.5.x with different telemetry/HNSW behavior. 1.x uses a Rust HNSW backend
+                                # (api/rust.py); chroma-hnswlib is now a [dev] extra, not a hard runtime dep.
+                                # NOTE: on Windows some transitive deps (mmh3/orjson/bcrypt/grpcio, or the Rust
+                                # build) may still need MSVC Build Tools if no wheel matches your Python — see
+                                # DEPLOY.md §1 prereq #4 and §7 FAQ.
+sentence-transformers>=3.0.0,<6.0.0  # DEFAULT multilingual RERANKER driver. CrossEncoder loads
+                                # bge-reranker-v2-m3 (default, RAG_RERANKER=bge). Also used by v1's opt-in
+                                # English cross-encoder. Verified working: 5.6.0. The earlier <4.0.0 upper
+                                # bound was stale — 5.6.0 is what the BGE path was built and tested against.
+                                # NOTE: this is NOT the multilingual EMBEDDING. Cross-lingual vector recall
+                                # leans on BM25 CJK char-level tokenization; the reranker then re-orders.
+transformers>=5.0.0,<6.0.0      # Required by sentence-transformers + chromadb. CRITICAL VERSION CONSTRAINT:
+                                # transformers must stay on the 5.x line. FlagEmbedding 1.4.0's compute_score
+                                # calls tokenizer.prepare_for_model(), which 5.x removed — that is WHY the BGE
+                                # reranker is driven via sentence-transformers CrossEncoder (predict()),
+                                # NOT via FlagEmbedding. Downgrading transformers to 4.x to use FlagEmbedding
+                                # would deadlock against litellm's tokenizers>=0.21 constraint. Verified: 5.12.1.
+                                # huggingface-hub>=1.0 is pulled in transitively (transformers 5.x needs it).
+
+# ---- Torch (CPU inference for the BGE cross-encoder) ----
+# CPU-only is sufficient (the reranker runs locally, no GPU assumed). Verified: torch 2.6.0+cpu.
+# IMPORTANT (Windows): do NOT leave mismatched torchvision/torchaudio installed alongside torch — their
+# C++ ops are built for a specific torch ABI and will crash transformers model loading at import time
+# (RuntimeError: operator torchvision::nms does not exist / WinError 126). If you ever install a torch
+# upgrade, uninstall torchvision and torchaudio too unless you reinstall matching versions of all three.
+torch>=2.5.0,<3.0.0             # bge-reranker-v2-m3 local inference (CPU)
+
+# ---- Frontend ----
+streamlit>=1.40.0,<2.0.0        # verified 1.58.0
+
+# ---- Front/back separation (Streamlit -> FastAPI HTTP client) ----
+# The HttpAgentClient (backend/client.py) uses requests to call the FastAPI backend when API_BASE_URL
+# is set. requests is also a transitive dep (chromadb/uvicorn), but it is declared here because the
+# frontend directly imports it. httpx is the FastAPI TestClient transport (already transitive).
+requests>=2.31.0,<3.0.0          # verified 2.34.2
+
+# ---- Utilities ----
+python-dotenv>=1.0.0            # loads .env (DEEPSEEK_API_KEY etc.; never commit a real .env)
+
+# ---- FastAPI backend (REST API layer: Streamlit -> FastAPI -> LangGraph) ----
+# Verified: fastapi 0.135.3 / uvicorn 0.44.0. chromadb 1.x also pulls uvicorn transitively.
+# The REST endpoints (/api/classify /api/retrieve /api/generate /api/review /api/health) are
+# implemented in backend/ — see DEPLOY.md and ARCHITECTURE.md. The Streamlit demo can still run
+# standalone (it talks to FastAPI over HTTP when API_BASE_URL is set, else direct).
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.30.0,<1.0.0
+
+# ---- Optional: evaluation ----
+# ragas>=0.1.0                   # RAG triplet eval (see requirements-eval.txt instead)
