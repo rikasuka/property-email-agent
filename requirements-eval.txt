@@ -1,0 +1,9 @@
+# 评估专用依赖(独立于 requirements.txt,可选装)
+# 用法:pip install -r requirements-eval.txt
+# 只在跑 RAGAS 三元组(faithfulness / answer_relevancy / context_precision)时需要。
+# 确定性冒烟(python -m eval.run --no-ragas)不需要这些,也不需要 OpenAI key。
+
+ragas==0.2.*                 # RAG 三元组评估(LLM-as-judge);钉 0.2.x 系列,API 跨大版本不稳
+langchain-openai>=0.2.0,<0.3.0   # ragas 0.2 走 langchain 抽象调 OpenAI
+numpy>=1.26.0                # 与 requirements.txt 一致
+scikit-learn>=1.4.0          # 分类/风险指标(混淆矩阵、P/R/F1)

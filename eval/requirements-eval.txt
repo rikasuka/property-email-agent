@@ -1,0 +1,32 @@
+# eval 依赖(评估器独立依赖清单)
+# ---------------------------------------------------------------
+# 用法:
+#   pip install -r eval/requirements-eval.txt
+#   python -m eval.run                # 跑全量(含 RAG 三元组)
+#   python -m eval.run --no-ragas     # 无 OpenAI key 时跳过 RAGAS
+#
+# 锁定版本(需求书修改与补足意见 §七 🟡 "版本锁定",保证 Windows 本地可复现):
+#   - Python 3.12(主项目要求)
+#   - ragas 0.2.x 是现行稳定 API(0.4 起 evaluate() 已 deprecated)
+#   - sklearn 1.5+ / numpy 2.x(Python 3.12 wheel 现成)
+# ---------------------------------------------------------------
+
+# ── 指标计算(分类/语言/风险;轻量,无 LLM 依赖)──
+numpy>=2.0,<3.0
+scikit-learn>=1.5,<2.0
+
+# ── RAG 三元组(LLM-as-judge)── 锁 0.2.x,API 最稳
+ragas>=0.2.0,<0.3.0
+langchain-openai>=0.2,<0.4      # ChatOpenAI(judge)+ OpenAIEmbeddings(answer_relevancy)
+langchain-core>=0.3,<0.4        # ragas 0.2 对 langchain-core 的版本下限
+
+# ── OpenAI(embeddings + judge LLM,复用主项目)──
+openai>=1.50,<2.0
+
+# 备注:
+# 1) ragas 0.2 的 evaluate(dataset=EvaluationDataset(samples=[SingleTurnSample,...]),
+#    metrics=[...], llm=LangchainLLMWrapper(...), embeddings=...) 是当前文档主推写法。
+# 2) 0.4+ 推出了 @experiment 装饰器取代 evaluate();演示阶段不建议追新,
+#    等 ragas 0.4 API 稳定 + 文档齐全再迁。
+# 3) 没配 OPENAI_API_KEY 时,评估器自动把 RAG 三元组 SKIP(--no-ragas 同效果),
+#    分类/语言/风险三件套仍正常跑。
