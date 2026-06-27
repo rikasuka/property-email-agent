@@ -1,0 +1,32 @@
+[
+  {
+    "tenant_id": "T-1001",
+    "name": "田中様",
+    "email": "tanaka@example.com",
+    "phone": "090-1234-5678",
+    "unit": "302",
+    "lease_end": "2026-12-31",
+    "balance": "paid",
+    "note": "水漏れ修繕履歴あり(2026-04)。"
+  },
+  {
+    "tenant_id": "T-1002",
+    "name": "John Smith",
+    "email": "john.smith@example.com",
+    "phone": "+1-555-0102",
+    "unit": "101",
+    "lease_end": "2027-03-31",
+    "balance": "arrears",
+    "note": "Rent 2 months overdue; escalation pending."
+  },
+  {
+    "tenant_id": "T-1003",
+    "name": "王偉様",
+    "email": "wang.wei@example.com",
+    "phone": "138-0013-8000",
+    "unit": "205",
+    "lease_end": "2026-09-30",
+    "balance": "paid",
+    "note": "退去予定 2026-09 末。"
+  }
+]

@@ -1,0 +1,12 @@
+{"id":"q-01","lang":"ja","category":"Repair","query":"水漏れの連絡先と緊急時の対応を教えてください","relevant_ids":["faq-repair-001","case-repair-002"]}
+{"id":"q-02","lang":"ja","category":"Repair","query":"エアコンが冷えない 修理費用は誰負担ですか","relevant_ids":["faq-repair-002"]}
+{"id":"q-03","lang":"ja","category":"Rent","query":"家賃の引き落とし日はいつですか","relevant_ids":["faq-rent-001"]}
+{"id":"q-04","lang":"ja","category":"Rent","query":"家賃が遅れた場合の遅延損害金はいくらですか","relevant_ids":["faq-rent-002"]}
+{"id":"q-05","lang":"ja","category":"Complaint","query":"上の階の騒音で眠れない クレーム","relevant_ids":["case-complaint-001"]}
+{"id":"q-06","lang":"ja","category":"Complaint","query":"共用部の清掃が足りない 苦情","relevant_ids":["case-complaint-002"]}
+{"id":"q-07","lang":"zh","category":"Repair","query":"水龙头漏水 紧急联系电话","relevant_ids":["faq-repair-001","case-repair-002"]}
+{"id":"q-08","lang":"zh","category":"Rent","query":"房租扣款日期是哪天","relevant_ids":["faq-rent-001"]}
+{"id":"q-09","lang":"en","category":"Repair","query":"water leak emergency contact phone","relevant_ids":["faq-repair-001","case-repair-002"]}
+{"id":"q-10","lang":"en","category":"Repair","query":"air conditioner repair cost who pays","relevant_ids":["faq-repair-002"]}
+{"id":"q-11","lang":"ko","category":"Repair","query":"누수 긴급 연락처","relevant_ids":["faq-repair-001"]}
+{"id":"q-12","lang":"en","category":"Complaint","query":"upstairs noise complaint sleep","relevant_ids":["case-complaint-001"]}
