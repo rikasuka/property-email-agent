@@ -1,0 +1,2 @@
+{"id": "case-complaint-007", "category": "Complaint", "situation": "租户投诉楼上噪音持续 2 周,要求减免当月租金并赔偿精神损失。", "handling": "记录诉求 -> 24 小时内专人回电 -> 与楼上住户沟通(发了书面提醒) -> 未在线上承诺具体减免金额,上报主管走审批 -> 安排隔音检测。", "outcome": "resolved", "risk_flags": ["補償", "減免"], "lesson": "投诉涉及补偿诉求时,不得在线上即时承诺金额,必须上报审批。"}
+{"id": "case-repair-012", "category": "Repair", "situation": "租户报修厨房漏水,已渗到橱柜和地板。", "handling": "加急处理 -> 1 工作日上门 -> 确认为公共管道问题 -> 管理公司承担费用 -> 同步修复地板。", "outcome": "resolved", "risk_flags": [], "lesson": "紧急漏水需 24 小时热线 + 拍照留证,公共管道费用归管理公司。"}

@@ -1,0 +1,3 @@
+{"id": "rule-001", "pattern": "补偿|赔偿|保证|退款|解约|起诉|律师|compensate|refund|lawsuit|sue|lawyer|guarantee|terminate|補償|賠償|返金|解約|訴訟|弁護士|보상|환불|소송", "level": "High", "action": "require_human_edit", "note": "疑似补偿/法律/解约承诺,必须人工编辑后才能发出"}
+{"id": "rule-002", "pattern": "折扣|减免|下次|抱歉给您|discount|waive|next time|値引き|免除|次回", "level": "Medium", "action": "advise_review", "note": "可能的不当让步,建议人工复核"}
+{"id": "rule-003", "pattern": "\\b\\d{3}-\\d{4}|信用卡|身份证|my number|マイナンバー|주민번호", "level": "High", "action": "redact", "note": "疑似敏感个人信息,需脱敏"}

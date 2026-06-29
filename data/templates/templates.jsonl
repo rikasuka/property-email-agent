@@ -1,0 +1,3 @@
+{"id": "tpl-repair-ja", "scenario": "repair_ack", "lang": "ja", "tone": "keigo", "subject": "修理のご連絡ありがとうございます", "body": "{tenant_name}様\n\nこの度はご報告ありがとうございます。{issue}の件、対応させていただきます。\n{action}\nご不便をおかけし申し訳ございません。\n\n不動産管理カスタマーサポート"}
+{"id": "tpl-repair-zh", "scenario": "repair_ack", "lang": "zh", "tone": "polite", "subject": "维修报修已收到", "body": "{tenant_name} 您好,\n\n感谢您及时报修。关于 {issue} 一事,我们已安排处理。\n{action}\n给您带来的不便深表歉意。\n\n不动产管理客服"}
+{"id": "tpl-complaint-ja", "scenario": "complaint_initial", "lang": "ja", "tone": "keigo", "subject": "お問い合わせへのご回答", "body": "{tenant_name}様\n\nこの度はご不快な思いをさせてしまい、誠に申し訳ございません。\nご状況を記録いたしました。担当者より{sla}以内にご連絡いたします。\n※減免・補償につきましては事実確認後、別途ご案内いたします。\n\n不動産管理カスタマーサポート"}
