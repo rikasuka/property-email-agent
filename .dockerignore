@@ -1,0 +1,82 @@
+# =============================================================================
+# .dockerignore — keep the image lean AND keep secrets / frozen eval data out.
+#
+# CAUTION: do NOT add a bare `data/` line. The image MUST ship:
+#   - data/test/emails.jsonl  (the FROZEN 14-email evaluation ground truth; seed_data.py refuses
+#     to overwrite it — scripts/seed_data.py:140 — and eval depends on it)
+#   - data/{faq,cases,templates,rules}/  (the seed source; entrypoint re-seeds idempotently but
+#     ships them as a fallback if seed ever fails)
+#   - data/v2/, data/HOW_TO_FILL.md, data/schema.py, data/loader.py, data/validate.py
+# So every exclusion under data/ is spelled out to the exact subdir/file.
+# =============================================================================
+
+# ---- Secrets (NEVER bake into an image) ----
+.env
+.env.local
+.env.*.local
+
+# ---- Python build artifacts ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- Virtualenvs (a Windows .venv copied into a Linux image is garbage + ABI-mismatched) ----
+.venv/
+venv/
+env/
+
+# ---- VCS & tooling ----
+.git/
+.gitignore
+.github/
+.codegraph/
+.gitattributes
+
+# ---- Runtime state (must NOT enter the image — they are bind-mounted or rebuilt per-host) ----
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+data/chroma_db/
+logs/
+
+# ---- Eval / test outputs (regenerated; bulky; not needed to run the app) ----
+eval_details.jsonl
+eval_report.md
+pytest.log
+out.txt
+reports/
+review_diffs/
+REVIEW_*.diff
+
+# ---- Prior / duplicate docs (not the source of truth; shrink the image) ----
+EVOLUTION_v2.original.md
+EVOLUTION_v2.revised.md
+README_prior.md
+
+# ---- The previously-shipped delivery bundle (74 MB; never needed inside the image) ----
+property-email-agent-deliverable-*.zip
+*-deliverable-*.zip
+
+# ---- Session-local diagnostic / one-off scripts (developer scratch, not deliverable) ----
+_webtest/
+_retest_tmp/
+_D_*.py
+_probe_*.py
+_test_C_*.py
+
+# ---- One-off workflow journal files (per-conversation scratch) ----
+.sm_*
+.sm_checkpoint.md
+.evo_*
+.humanize_*
+.v1touch_*
+.v2_explain_*
+.backup_*
+
+# ---- Plan scratch (editor-local) ----
+.claude/

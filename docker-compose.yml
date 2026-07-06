@@ -1,0 +1,91 @@
+# property-email-agent — two-container deployment (frontend Streamlit + backend FastAPI).
+# See DOCKER.md for the full hand-over guide (quick start, image layers, env table, upgrade path).
+#
+# Single-source-of-truth constraints (DO NOT loosen without reading DOCKER.md §upgrade-path):
+#   - backend runs `uvicorn --workers 1` and `deploy.replicas: 1`: SqliteSaver + chromadb are both
+#     single-writer SQLite. A second worker / replica raises `database is locked` and corrupts
+#     HITL state. Multi-worker requires the Postgres checkpointer (ROADMAP R2) + chroma server mode.
+
+services:
+  backend:
+    build: .
+    image: property-email-agent-backend:latest
+    container_name: pea-backend
+    # Seed (idempotent) -> build BM25/chroma index (warms the ONNX embedding leg + chroma client
+    # so the first demo request is fast) -> serve. Inlined `sh -c` to avoid CRLF-on-.sh failures.
+    command: >-
+      sh -c "python scripts/seed_data.py &&
+             python -c 'import src.rag as r; r.build_index()' &&
+             python -m uvicorn backend.app:app --host 0.0.0.0 --port 8000 --workers 1"
+    environment:
+      # Offline mode: every heavy model is baked into the image (Dockerfile layer 4). Forbids the
+      # runtime from silently re-downloading if a model were missing.
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      HF_DATASETS_OFFLINE: "1"
+      HF_HOME: /opt/hf-cache
+      # chromadb 1.5.x telemetry: silence the posthog `capture() takes ...` startup warning.
+      chroma_telemetry_impl: ""
+      ANONYMIZED_TELEMETRY: "False"
+      # ABSOLUTE paths aligned with the volumes below — the code's default is a relative
+      # `checkpoints.sqlite` / `audit.sqlite` (cwd-dependent), which a bind mount would miss and
+      # HITL paused state would vanish on container rebuild.
+      CHECKPOINT_DB: /app/data/state/checkpoints.sqlite
+      AUDIT_DB: /app/data/state/audit.sqlite
+      PYTHONUNBUFFERED: "1"
+    env_file:
+      - path: .env          # secrets (DEEPSEEK_API_KEY etc.) ONLY via env_file, never in `environment:`
+        required: false     # optional: a missing .env is fine (offline stub mode needs no key);
+                            # `required: false` needs Compose v2.24+ (the delivered image bundles v5.x)
+    volumes:
+      # Persisted state (survives `docker compose down`):
+      - ./data/state:/app/data/state        # HITL paused tasks (checkpoints.sqlite) + tamper audit
+      - ./data/chroma_db:/app/data/chroma_db  # vector index (rebuild is lazy + slow on first retrieve)
+      - ./logs:/app/logs                     # runtime logs
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    healthcheck:
+      # python urllib (no curl dependency in the slim image). /api/health returns lifespan-snapshot
+      # metadata (provider mode, bge_available, kb_doc_count) — a 200 means the process is up and
+      # the FastAPI app served a request; it does NOT probe chroma/sqlite (kept cheap on purpose).
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/api/health',timeout=5).status==200 else 1)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      # BGE preload + build_index in the entrypoint can take 60-90s on a cold CPU. Give the backend
+      # a wide grace window before the frontend's depends_on:healthy declares it dead.
+      start_period: 90s
+    deploy:
+      replicas: 1      # HARD CONSTRAINT: single SQLite/chroma writer. See header comment.
+    restart: unless-stopped
+
+  frontend:
+    build: .
+    image: property-email-agent-frontend:latest
+    container_name: pea-frontend
+    # --server.address=0.0.0.0: Streamlit binds localhost by default -> unreachable from the host.
+    # --server.headless=true: do not try to open a browser (none exists in a container).
+    # --browser.gatherUsageStats=false: silence Streamlit's Segment telemetry (JP-enterprise privacy +
+    #   avoids noisy timeouts on air-gapped networks).
+    command: >-
+      streamlit run app.py --server.address=0.0.0.0 --server.port=8501
+      --server.headless=true --browser.gatherUsageStats=false
+    environment:
+      # Compose-internal DNS: `backend` resolves to the backend container's IP. Do NOT change this
+      # to localhost/127.0.0.1 — inside the frontend container, localhost IS the frontend itself,
+      # and the UI would silently fall back to in-process (Direct) mode instead of calling the API.
+      API_BASE_URL: http://backend:8000
+      PYTHONUNBUFFERED: "1"
+    env_file:
+      - path: .env      # frontend's load_dotenv() reads it; harmless if it only holds backend keys
+        required: false # optional (matches backend); offline stub mode needs no key
+    ports:
+      - "${FRONTEND_PORT:-8501}:8501"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
